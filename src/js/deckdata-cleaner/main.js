@@ -21,7 +21,7 @@ const db = getFirestore(app);
 
 const names = {
 	//unclean: clean
-	"001, Errant Spark-Engine": "Errant Spark-Engine 001"
+	"Realmfarers Temple": "Realmfarer's Temple"
 }
 
 function isString(obj) {
