@@ -218,6 +218,7 @@
 				all_events = [];
 
 				all_users_docs.forEach((data) => {
+					if (data.id == 'null') return;
 					all_users.push(data);
 					for (const deck of data.decks) {
 						all_decks.push({ ...deck, "user": data.username, "event": false });

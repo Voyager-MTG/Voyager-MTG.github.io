@@ -169,7 +169,6 @@
 		}
 
 		async function reload() {
-			console.log(username);
 			await getDoc('sessions', sessionid).then(data => {
 				if (!data) window.location.href = "/login";
 				console.log(data);
@@ -189,9 +188,9 @@
 			});
 
 			let colls;
-			let used_formats = [];
 			document.title = username;
-			let decks = user_data.decks.reverse();
+			console.log(user_data);
+			decks = user_data.decks.reverse();
 
 			if (user_data.colls) {
 				colls = JSON.parse(user_data.colls);
@@ -262,28 +261,7 @@
 			}
 			img.src = img_src;
 			
-			document.getElementById('decks-grid').innerHTML = "";
-			
-			const card_copies = {};
-
-			for (const deck of decks) {
-				if (!used_formats.includes(deck.format)) {
-					used_formats.push(deck.format);
-					const full_format_container = createFormatContainer(deck.format);
-					document.getElementById('decks-grid').appendChild(full_format_container);
-				}
-				
-				const decklist = atob(deck.url.split(";")[1].split("&")[0]);
-				for (const line of decklist.split('\n')) {
-					const match = line.match(/([0-9]+) (.*?) \(/);
-					if (!match) continue;
-					const [_, copies, card] = match;
-					card_copies[card] ??= 0;
-					card_copies[card] += parseInt(copies);
-				}
-
-				document.getElementById(deck.format).appendChild(createDeckContainer(user_data, deck, card_list_arrayified));
-			}
+			const card_copies = reRenderDecks(decks);
 
 			const basics = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Fault'];
 			const top_cards = Object.entries(card_copies).filter(([card, n]) => !basics.includes(card)).sort((a, b) => b[1] - a[1]).slice(0, 20);
@@ -430,6 +408,34 @@
 			return ord;
 		}
 
+		async function reRenderDecks(decks) {
+			document.getElementById('decks-grid').innerHTML = "";
+			
+			const card_copies = {};
+			const used_formats = [];
+
+			for (const deck of decks) {
+				if (!used_formats.includes(deck.format)) {
+					used_formats.push(deck.format);
+					const full_format_container = createFormatContainer(deck.format);
+					document.getElementById('decks-grid').appendChild(full_format_container);
+				}
+				
+				const decklist = atob(deck.url.split(";")[1].split("&")[0]);
+				for (const line of decklist.split('\n')) {
+					const match = line.match(/([0-9]+) (.*?) \(/);
+					if (!match) continue;
+					const [_, copies, card] = match;
+					card_copies[card] ??= 0;
+					card_copies[card] += parseInt(copies);
+				}
+
+				document.getElementById(deck.format).appendChild(createDeckContainer(user_data, deck, card_list_arrayified));
+			}
+
+			return card_copies;
+		}
+
 		function createFormatContainer(format_name) {
 			const full_format_container = document.createElement("div");
 			full_format_container.className = 'full-format-container';
@@ -506,118 +512,32 @@
 					<h1>${deck.name}</h1>
 					<h3>${colors_html}</h3>
 				</div>
+				<img class="deck-delete-icon" src="/img/trash.png" onclick="deleteDeck(event, '${deck.name}')">
 			`;
 
-			// deck_preview.onclick = function () {
-			// 	window.location.href = deck.url;
-			// }
-
-			// deck_preview.style.cursor = "pointer";
-			// deck_preview.className = "deck-preview-img";
-
-			// const deck_name = document.createElement('div');
-			// deck_name.className = "deck-name";
-			// deck_name.innerText = deck.name;
-
-			// const deck_btns = document.createElement('div');
-			// deck_btns.className = "deck-buttons";
-
-			// const deck_link = document.createElement('a');
-			// deck_link.href = deck.url;
-			// const deck_edit_icon = createDeckIcon("header/deck", "green");
-
-			// deck_link.appendChild(deck_edit_icon);
-			// const deck_submit_text = createDeckIconText("export-white", "blue", "Submit!", "");
-			// deck_submit_text.style.cursor = "pointer";
-			// deck_submit_text.onclick = async function () {
-
-			// 	document.getElementById('modal-container').style.display = 'block';
-			// 	const modal_content = document.getElementById('modal-content');
-			// 	const content_container = document.createElement("div");
-			// 	content_container.className = "submit-modal";
-			// 	modal_content.innerHTML = `<span class="close" onclick="document.getElementById('modal-container').style.display = 'none';">&times;</span>`;
-
-			// 	for (const event of events) {
-			// 		const deck_submit_text = createDeckIconText("export-white", "blue", "Submit to " + event, "");
-
-			// 		deck_submit_text.onclick = function () {
-			// 			handleEventSubmission(event, deck);
-			// 		}
-
-			// 		content_container.appendChild(deck_submit_text);
-			// 	}
-			// 	modal_content.appendChild(content_container);
-			// }
-
-			// const deck_delete_icon = createDeckIcon("trash", "red");
-
-			// deck_delete_icon.onclick = async function () {
-			// 	const confirmed = confirm(`Are you sure you want to delete ${deck.name}?`);
-			// 	if (!confirmed) return;
-
-			// 	const new_decks = decks;
-			// 	// let index = 0;
-			// 	let user_deck = {};
-			// 	for (let i = 0; i < decks.length; i++) {
-			// 		user_deck = decks[i];
-			// 		if (user_deck["name"] == deck.name) {
-			// 			new_decks.splice(i, 1);
-			// 		}
-			// 		// index += 1;
-			// 	}
-			// 	await updateDoc("users", username, {
-			// 		decks: (new_decks)
-			// 	});
-			// 	localStorage.removeItem(deck.name);
-			// 	reload();
-			// }
-
-			// const colors = deck.colors ? Array.from(deck.colors).sort(colorSort) : "";
-
-			// for (const color of colors) {
-			// 	const color_ele = document.createElement('img');
-			// 	color_ele.src = `/img/mana/mana_${color}.png`; // fuck you git
-			// 	color_ele.className = "mana-img";
-			// 	colors_container.appendChild(color_ele);
-			// }
-
-			// deck_btns.appendChild(deck_link);
-			// // deck_btns.appendChild(deck_submit_text);
-			// deck_btns.appendChild(deck_delete_icon);
-			// deck_container.appendChild(deck_name);
-			// deck_container.appendChild(deck_btns);
-			// deck_container.appendChild(deck_preview);
-			// full_deck_container.appendChild(deck_container);
-			// full_deck_container.appendChild(colors_container);
-			// return (full_deck_container);
 			return deck_card;
 		}
 
-		// async function handleEventSubmission(event, deck) {
-		// 	await getDoc(doc(db, "events", event)).then(async docSnap2 => {
-		// 		let tourndata = docSnap2.data();
-		// 		if (tourndata.name.includes("League")) {
-		// 			let runs = JSON.parse(tourndata.runs);
-		// 			let user_runs = runs[username] ? runs[username] : [];
-		// 			user_runs.push({ deck: deck, matches: [] });
-		// 			runs[username] = user_runs;
-		// 			updateDoc("events", event, {
-		// 				runs: JSON.stringify(runs)
-		// 			});
-		// 			return;
-		// 		}
-		// 		let decks_ = tourndata.decks;
-		// 		if (event.toLowerCase().includes("league")) {
-		// 			decks_.push({ ...deck, user: username });
-		// 		} else {
-		// 			decks_[username] = deck;
-		// 		}
-		// 		updateDoc("events", event, {
-		// 			decks: (decks_)
-		// 		});
-		// 	});
-		// 	alert("Submitted deck " + deck.name + " to" + event + "!");
-		// }
+		async function deleteDeck(e, name) {
+			e.preventDefault();
+			const confirmed = confirm(`Are you sure you want to delete ${name}?`);
+			if (!confirmed) return;
+
+			const new_decks = decks;
+
+			let user_deck = {};
+			for (let i = 0; i < decks.length; i++) {
+				user_deck = decks[i];
+				if (user_deck["name"] == name) {
+					new_decks.splice(i, 1);
+				}
+			}
+			await updateDoc("users", username, {
+				decks: new_decks
+			});
+			localStorage.removeItem(name);
+			reload();
+		}
 
 		function createDeckIcon(img, color) {
 			const deck_icon = document.createElement('img');

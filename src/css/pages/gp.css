@@ -145,7 +145,7 @@ hr {
 }
 
 .card-in-deck {
-	cursor: none;
+	cursor: default;
 }
 
 .deck-preview-card {

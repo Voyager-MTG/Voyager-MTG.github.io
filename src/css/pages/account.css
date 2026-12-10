@@ -56,6 +56,16 @@ select {
 	height: 200px;
 }
 
+.deck-delete-icon {
+	z-index: 3;
+	height: 20px;
+	width: 20px;
+	position: absolute;
+	top: 5px;
+	right: 5px;
+	cursor: pointer;
+}
+
 .collections-container {
 	display: grid;
 	gap: 10px;
