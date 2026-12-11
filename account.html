@@ -170,7 +170,7 @@
 
 		async function reload() {
 			await getDoc('sessions', sessionid).then(data => {
-				if (!data) window.location.href = "/login";
+				if (data.id == 'null') window.location.href = "/login";
 				console.log(data);
 				username = data.username;
 			});
@@ -262,6 +262,7 @@
 			img.src = img_src;
 			
 			const card_copies = reRenderDecks(decks);
+			console.log(card_copies);
 
 			const basics = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Fault'];
 			const top_cards = Object.entries(card_copies).filter(([card, n]) => !basics.includes(card)).sort((a, b) => b[1] - a[1]).slice(0, 20);
@@ -408,7 +409,7 @@
 			return ord;
 		}
 
-		async function reRenderDecks(decks) {
+		function reRenderDecks(decks) {
 			document.getElementById('decks-grid').innerHTML = "";
 			
 			const card_copies = {};
@@ -504,7 +505,7 @@
 
 			const deck_card = document.createElement('a');
 			deck_card.className = 'deck-card';
-			deck_card.href = deck.url;
+			// deck_card.href = deck.url;
 			deck_card.innerHTML = `
 				<div class="deck-card-bg" style="background-image: url('${src}')"></div>
 				<div class="deck-card-overlay"></div>
@@ -514,9 +515,218 @@
 				</div>
 				<img class="deck-delete-icon" src="/img/trash.png" onclick="deleteDeck(event, '${deck.name}')">
 			`;
+			deck_card.onclick = () => {
+				try {
+					document.getElementById("modal-content").innerHTML = `<span class="close" onclick="document.getElementById('modal-container').style.display = 'none';">&times;</span>`;
+					const deck_header = document.createElement("div");
+					deck_header.className = "deck-window-header";
+					deck_header.innerHTML = `<span class="player-title">${deck.name}</span><a class="deck-next-link" href="${deck.url}" target="_blank">↗</a>`;
+					document.getElementById("modal-content").appendChild(deck_header);
+					document.getElementById("modal-content").appendChild(deckHTML(deck));
+					document.getElementById("modal-container").style.display = 'block';
+				}
+				catch {
+					window.location.href = deck.url.replace('/deckbuilder', '/deck');
+				}
+			}
 
 			return deck_card;
 		}
+
+		function deckHTML(deck) {
+			let card_categories = { "creature": "", "planeswalker": "", "instant": "", "sorcery": "", "artifact": "", "enchantment": "", "land": "", "sideboard": "", "sanctum": "" };
+			const text = atob(deck.url.split(';')[1].split('&main')[0]);
+			let sideboard = [];
+			let sb_cards = false;
+			let sc_cards = false;
+			let count;
+			let card_name;
+
+			const lines = text.split('\n');
+
+			let deck_map = new Map();
+			let sb_map = new Map();
+			let sc_map = new Map();
+
+			for (const line of lines) {
+				if (line == 'sideboard' || line == '') // '' for Draftmancer files
+				{
+					sb_cards = true;
+				}
+				else if (line == 'sanctum' || (sb_cards && line == '')) // '' for Draftmancer files
+				{
+					sc_cards = true;
+					sb_cards = false;
+				}
+				else if (!sb_cards && !sc_cards) {
+					// get the count and card name
+					count = parseInt(line.substring(0, line.indexOf(' ')));
+					card_name = line.substring(line.indexOf(' ') + 1).split(" (")[0];
+
+					if (deck_map.has(card_name)) // if the deck has card name, add the new value, if it doesnt, set the value to stop keyerrors
+					{
+						deck_map.set(card_name, deck_map.get(card_name) + count);
+					}
+					else {
+						deck_map.set(card_name, count);
+					}
+				}
+				else if (sb_cards) // sideboard cards, do the same thing but with sb_map
+				{
+					count = parseInt(line.substring(0, line.indexOf(' ')));
+					card_name = line.substring(line.indexOf(' ') + 1).split(" (")[0];
+
+					if (sb_map.has(card_name)) {
+						sb_map.set(card_name, sb_map.get(card_name) + count);
+					}
+					else {
+						sb_map.set(card_name, count);
+					}
+				} else if (sc_cards) // sanctum cards, do the same thing but with sc_map
+				{
+					count = parseInt(line.substring(0, line.indexOf(' ')));
+					card_name = line.substring(line.indexOf(' ') + 1).split(" (")[0];
+
+					if (sc_map.has(card_name)) {
+						sc_map.set(card_name, sc_map.get(card_name) + count);
+					}
+					else {
+						sc_map.set(card_name, count);
+					}
+				}
+			}
+
+			// initialize card types (and sideboard)
+			let deck_cards = new Map([
+				['land', new Map([])],
+				['creature', new Map([])],
+				['instant', new Map([])],
+				['planeswalker', new Map([])],
+				['artifact', new Map([])],
+				['enchantment', new Map([])],
+				['sorcery', new Map([])],
+				['battle', new Map([])],
+				['sideboard', new Map([])],
+				['sanctum', new Map([])]
+			]);
+
+			for (const [card, copies] of deck_map) {
+				let card_type;
+				// loop through each card in deck_map and get the cardtype
+				for (const card2 of card_list_arrayified) {
+					if (card2.card_name == card) {
+						card_type = card2.type.toLowerCase();
+						break;
+					}
+				}
+
+				for (const [key, map] of deck_cards) {
+					if (card_type.includes(key)) {
+						map.set(card, copies)
+						break;
+					}
+				}
+			}
+			for (const [card, copies] of sb_map) {
+				for (const [key, map] of deck_cards) {
+					if (key == 'sideboard') {
+						map.set(card, copies)
+						break;
+					}
+				}
+			}
+			for (const [card, copies] of sc_map) {
+				for (const [key, map] of deck_cards) {
+					if (key == 'sanctum') {
+						map.set(card, copies)
+						break;
+					}
+				}
+			}
+
+			let total_copies = { "creature": 0, "planeswalker": 0, "instant": 0, "sorcery": 0, "artifact": 0, "enchantment": 0, "land": 0, "sideboard": 0, "sanctum": 0 };
+
+			for (const [k, map] of deck_cards) {
+				for (const [card, num] of map) {
+					card_categories[k] += `<span class="card-in-deck">${num}x ${card}</span><br>`;
+					total_copies[k] += num;
+				}
+			}
+
+			let finalHTML = "";
+
+			let column1 = document.createElement('div');
+			let column2 = document.createElement('div');
+
+			column1.className = "card-column";
+			column2.className = "card-column";
+
+			for (const section_name in card_categories) {
+				let section_html = card_categories[section_name];
+
+				if (section_html == "") {
+					continue;
+				}
+
+				let section_name_capitalized = section_name[0].toUpperCase() + section_name.substring(1, section_name.length);
+				let card_column = column1;
+
+				if (section_name == "land" || section_name == "sideboard" || section_name == "sanctum") {
+					card_column = column2;
+				}
+
+				let section_container = document.createElement('div');
+				let section_header = document.createElement('span');
+				section_header.className = "card-type-header";
+				section_header.innerText = section_name_capitalized + " (" + total_copies[section_name] + ")";
+
+				let line_break = document.createElement('br');
+				let line_break2 = document.createElement('br');
+				let cards_container = document.createElement('div');
+
+				cards_container.innerHTML = section_html;
+
+				for (const card_ele of cards_container.childNodes) {
+					card_ele.onmouseover = function () {
+						let card_name = card_ele.innerText.substring(card_ele.innerText.indexOf(" ") + 1, card_ele.innerText.length);
+						let card_stats;
+
+						for (const card2 of card_list_arrayified) {
+							if (card2.card_name == card_name) {
+								card_stats = card2;
+								break;
+							}
+						}
+
+						let deck_preview_card = document.getElementById("deck-preview-card");
+						deck_preview_card.src = "/sets/" + card_stats.set + "-files/img/" + card_stats.position + ((card_stats.shape.includes("double")) ? "_front" : "") + "." + card_stats.image_type;
+
+						deck_preview_card.onclick = function () {
+							window.location.href = `/card?set=${card_stats.set}&num=${card_stats.number}&name=${card_name.replaceAll(" ", "+")}`;
+						}
+					}
+				}
+
+				section_container.appendChild(section_header);
+				section_container.appendChild(cards_container);
+				section_container.appendChild(line_break);
+				card_column.appendChild(section_container);
+			}
+
+			let preview_card = document.createElement('img');
+			preview_card.src = "/img/card_back.png";
+			preview_card.id = "deck-preview-card";
+			preview_card.className = "deck-preview-card";
+
+			let decklist_container = document.createElement("div");
+			decklist_container.appendChild(column1);
+			decklist_container.appendChild(column2);
+			decklist_container.appendChild(preview_card);
+			decklist_container.className = "decklist-container";
+
+			return decklist_container;
+		}
+
 
 		async function deleteDeck(e, name) {
 			e.preventDefault();

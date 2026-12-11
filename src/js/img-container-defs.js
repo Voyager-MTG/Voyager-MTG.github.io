@@ -1,3 +1,5 @@
+let banlist = {banned: []};
+
 document.addEventListener("DOMContentLoaded", async () => {
 	await fetch('/lists/banlist.json')
 		.then(response => response.json())

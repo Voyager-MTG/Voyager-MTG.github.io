@@ -74,6 +74,52 @@ select {
 	margin-bottom: 20px;
 }
 
+.decklist-container {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr;
+	gap: 10px;
+}
+
+.card-type-header {
+	margin-bottom: 20px;
+	font-size: 18px;
+	font-family: beleren;
+}
+
+#modal-content {
+	width: 80%;
+	height: 80%;
+	overflow-y: scroll;
+}
+
+.card-in-deck {
+	cursor: default;
+}
+
+.deck-preview-card {
+	max-width: 300px;
+	cursor: pointer;
+}
+
+.deck-next-link {
+	margin-left: 12px;
+	color: var(--link);
+	text-decoration: underline;
+	transition: 0.2s;
+}
+
+.deck-next-link:hover {
+	filter: brightness(1.3);
+}
+
+.deck-window-header {
+	font-family: beleren;
+	font-size: 30px;
+	margin-bottom: 20px;
+	text-align: center;
+	width: 100%;
+	display: block;
+}
 
 .coll-buttons {
 	display: grid;
